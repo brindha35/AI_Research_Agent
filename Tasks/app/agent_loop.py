@@ -1,70 +1,59 @@
 
 import uuid
+
 from app.tool_registry import execute_tool
 from app.audit_logger import log_step
+from app.pending_actions import create_pending_action
 
 
 MAX_ITERATIONS = 8
 MAX_RETRIES = 2
 
+# Stores paused agent runs until reviewer approval/rejection.
+PAUSED_RUNS = {}
+
 
 def llm(messages):
-    """Mock LLM response."""
+    """Mock LLM response for testing."""
 
-    task = messages["task"]
+    task = messages["task"].lower()
     step = messages["step"]
 
-    if task == "zoho":
+    if "send email" in task or "email" in task:
 
         if step == 0:
             return {
-                "thought": "I need to find Zoho's employee count.",
-                "action": "search_company",
-                "args": {"name": "Zoho"}
+                "thought": "I need to send an email to the customer.",
+                "action": "send_email",
+                "args": {
+                    "to": "a@x.com",
+                    "body": "Your request has been received."
+                }
             }
 
-        elif step == 1:
-            return {
-                "thought": "Now I need to calculate 15% of 18000.",
-                "action": "calculate",
-                "args": {"expression": "18000*0.15"}
-            }
-
-        else:
-            return {
-                "final_answer": "15% of Zoho's employees is 2700."
-            }
-
-    else:
         return {
-            "thought": "I need another step to complete this task.",
-            "action": "get_weather",
-            "args": {"city": "Chennai"}
+            "final_answer": "Email workflow completed."
         }
 
-
-def agent_loop(task):
-
-    run_id = str(uuid.uuid4())
-
-    print("\nRun ID:", run_id)
-
-    messages = {
-        "task": task,
-        "step": 0,
-        "observations": []
+    return {
+        "thought": "I need to search for the customer.",
+        "action": "search_customer",
+        "args": {"customer_id": "101"}
     }
 
-    iterations = 0
-    retry_counts = {}
+
+def continue_agent(run_id, state):
+    """Continue an agent run from its saved state."""
+
+    messages = state["messages"]
+    iterations = state["iterations"]
+    retry_counts = state["retry_counts"]
 
     while iterations < MAX_ITERATIONS:
 
         response = llm(messages)
 
         if "final_answer" in response:
-
-            print("\nFinal answer:", response["final_answer"])
 
             log_step(
                 run_id=run_id,
@@ -76,7 +65,13 @@ def agent_loop(task):
                 tokens=0
             )
 
-            return run_id
+            print("\nFinal answer:", response["final_answer"])
+
+            return {
+                "status": "COMPLETED",
+                "run_id": run_id,
+                "final_answer": response["final_answer"]
+            }
 
         iterations += 1
 
@@ -88,11 +83,42 @@ def agent_loop(task):
         print("Thought:", thought)
         print("Action:", tool_name, args)
 
+        # Validate and execute READ/WRITE tools.
         observation = execute_tool(tool_name, args)
+
+        # DELETE_SEND tools are blocked by execute_tool.
+        if isinstance(observation, str) and observation.startswith(
+            "Pending approval"
+        ):
+
+            action_id = create_pending_action(
+                run_id=run_id,
+                tool=tool_name,
+                args=args
+            )
+
+            log_step(
+                run_id=run_id,
+                step=iterations,
+                thought=thought,
+                action=tool_name,
+                action_input=args,
+                observation=f"Waiting for approval. Action ID: {action_id}",
+                tokens=0
+            )
+
+            state["iterations"] = iterations
+            PAUSED_RUNS[run_id] = state
+
+            return {
+                "status": "PENDING",
+                "run_id": run_id,
+                "pending_action_id": action_id,
+                "message": "Agent paused. Waiting for reviewer approval."
+            }
 
         print("Observation:", observation)
 
-        # Save every agent action and observation
         log_step(
             run_id=run_id,
             step=iterations,
@@ -103,30 +129,30 @@ def agent_loop(task):
             tokens=0
         )
 
-        # Retry handling
         if isinstance(observation, str) and observation.startswith("Error"):
 
             retry_counts[tool_name] = retry_counts.get(tool_name, 0)
 
             if retry_counts[tool_name] < MAX_RETRIES:
-
                 retry_counts[tool_name] += 1
-
                 messages["observations"].append({
                     "tool": tool_name,
                     "observation": observation
                 })
-
                 continue
 
-            else:
-                print("Maximum retries reached for", tool_name)
-                return run_id
+            return {
+                "status": "FAILED",
+                "run_id": run_id,
+                "message": f"Maximum retries reached for {tool_name}"
+            }
 
-        # Terminal signal check
         if isinstance(observation, dict) and observation.get("terminal"):
-            print("Agent stopped: Terminal signal received.")
-            return run_id
+            return {
+                "status": "STOPPED",
+                "run_id": run_id,
+                "message": "Terminal signal received."
+            }
 
         messages["observations"].append({
             "tool": tool_name,
@@ -135,7 +161,66 @@ def agent_loop(task):
 
         messages["step"] += 1
 
-    print("\nAgent stopped: Maximum iterations reached.")
-    print("Total iterations:", iterations)
+    return {
+        "status": "STOPPED",
+        "run_id": run_id,
+        "message": "Maximum iterations reached."
+    }
 
-    return run_id
+
+def agent_loop(task):
+    """Start a new agent run."""
+
+    run_id = str(uuid.uuid4())
+
+    print("\nRun ID:", run_id)
+
+    state = {
+        "messages": {
+            "task": task,
+            "step": 0,
+            "observations": []
+        },
+        "iterations": 0,
+        "retry_counts": {}
+    }
+
+    return continue_agent(run_id, state)
+
+
+def resume_agent(run_id, observation):
+    """Resume an agent after reviewer approval or rejection."""
+
+    state = PAUSED_RUNS.pop(run_id, None)
+
+    if state is None:
+        return {
+            "status": "ERROR",
+            "message": "Paused agent run not found."
+        }
+
+    state["messages"]["observations"].append({
+        "tool": "reviewer_decision",
+        "observation": observation
+    })
+
+    state["messages"]["step"] += 1
+
+    if observation == "Email not sent (rejected by reviewer)":
+        log_step(
+            run_id=run_id,
+            step=state["iterations"] + 1,
+            thought="Reviewer rejected the email.",
+            action="final_answer",
+            action_input={},
+            observation=observation,
+            tokens=0
+        )
+
+        return {
+            "status": "COMPLETED",
+            "run_id": run_id,
+            "final_answer": observation
+        }
+
+    return continue_agent(run_id, state)

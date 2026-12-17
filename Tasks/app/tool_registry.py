@@ -5,129 +5,85 @@ import operator
 
 # Mock tool functions
 
-def search_company(name):
-    return f"Company search completed for: {name}"
+def search_customer(customer_id):
+    return f"Customer found: {customer_id}"
 
 
-def get_weather(city):
-    return f"Mock weather report for {city}: Sunny, 30°C"
+def update_phone(customer_id, phone):
+    return f"Phone updated for customer {customer_id}"
 
 
-# Safe calculator
+def delete_customer(customer_id):
+    return f"Customer deleted: {customer_id}"
 
-def calculate(expression):
-
-    allowed_operators = {
-        ast.Add: operator.add,
-        ast.Sub: operator.sub,
-        ast.Mult: operator.mul,
-        ast.Div: operator.truediv,
-        ast.Pow: operator.pow,
-        ast.USub: operator.neg,
-        ast.UAdd: operator.pos
-    }
-
-    def evaluate(node):
-        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
-            return node.value
-
-        elif isinstance(node, ast.BinOp):
-            op = allowed_operators.get(type(node.op))
-
-            if op is None:
-                raise ValueError("Operator not allowed")
-
-            left = evaluate(node.left)
-            right = evaluate(node.right)
-
-            if isinstance(node.op, ast.Pow) and abs(right) > 10:
-                raise ValueError("Exponent too large")
-
-            return op(left, right)
-
-        elif isinstance(node, ast.UnaryOp):
-            op = allowed_operators.get(type(node.op))
-
-            if op is None:
-                raise ValueError("Operator not allowed")
-
-            return op(evaluate(node.operand))
-
-        else:
-            raise ValueError("Invalid mathematical expression")
-
-    try:
-        tree = ast.parse(expression, mode="eval")
-        result = evaluate(tree.body)
-        return result
-
-    except Exception as e:
-        return f"Calculation error: {e}"
-
-
-# Mock email function
 
 def send_email(to, body):
-    return f"Mock email sent to {to}: {body}"
+    return f"Email sent to {to}"
+
+
+def read_invoice(invoice_id):
+    return f"Invoice read: {invoice_id}"
+
+
+def create_ticket(customer_id, issue):
+    return f"Ticket created for customer {customer_id}"
+
+
+def refund_payment(payment_id, amount):
+    return f"Refund processed: {payment_id}, amount: {amount}"
+
+
+def export_report(report_name):
+    return f"Report exported: {report_name}"
 
 
 # Tool Registry
 
 TOOL_REGISTRY = {
-
-    "search_company": {
-        "fn": search_company,
+    "search_customer": {
+        "fn": search_customer,
+        "risk": "READ",
         "schema": {
-            "name": "search_company",
-            "description": "Search for a company",
+            "name": "search_customer",
+            "parameters": {
+                "type": "object",
+                "properties": {"customer_id": {"type": "string"}},
+                "required": ["customer_id"]
+            }
+        }
+    },
+    "update_phone": {
+        "fn": update_phone,
+        "risk": "WRITE",
+        "schema": {
+            "name": "update_phone",
             "parameters": {
                 "type": "object",
                 "properties": {
-                    "name": {"type": "string"}
+                    "customer_id": {"type": "string"},
+                    "phone": {"type": "string"}
                 },
-                "required": ["name"]
+                "required": ["customer_id", "phone"]
             }
-        },
-        "requires_approval": False
+        }
     },
-
-    "get_weather": {
-        "fn": get_weather,
+    "delete_customer": {
+        "fn": delete_customer,
+        "risk": "DELETE_SEND",
         "schema": {
-            "name": "get_weather",
-            "description": "Get mock weather information",
+            "name": "delete_customer",
             "parameters": {
                 "type": "object",
-                "properties": {
-                    "city": {"type": "string"}
-                },
-                "required": ["city"]
+                "properties": {"customer_id": {"type": "string"}},
+                "required": ["customer_id"]
             }
-        },
-        "requires_approval": False
+        }
     },
-
-    "calculate": {
-        "fn": calculate,
-        "schema": {
-            "name": "calculate",
-            "description": "Perform safe mathematical calculations",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "expression": {"type": "string"}
-                },
-                "required": ["expression"]
-            }
-        },
-        "requires_approval": False
-    },
-
     "send_email": {
         "fn": send_email,
+        "risk": "DELETE_SEND",
         "schema": {
             "name": "send_email",
-            "description": "Send an email (requires approval)",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -136,22 +92,68 @@ TOOL_REGISTRY = {
                 },
                 "required": ["to", "body"]
             }
-        },
-        "requires_approval": True
+        }
+    },
+    "read_invoice": {
+        "fn": read_invoice,
+        "risk": "READ",
+        "schema": {
+            "name": "read_invoice",
+            "parameters": {
+                "type": "object",
+                "properties": {"invoice_id": {"type": "string"}},
+                "required": ["invoice_id"]
+            }
+        }
+    },
+    "create_ticket": {
+        "fn": create_ticket,
+        "risk": "WRITE",
+        "schema": {
+            "name": "create_ticket",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "customer_id": {"type": "string"},
+                    "issue": {"type": "string"}
+                },
+                "required": ["customer_id", "issue"]
+            }
+        }
+    },
+    "refund_payment": {
+        "fn": refund_payment,
+        "risk": "DELETE_SEND",
+        "schema": {
+            "name": "refund_payment",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "payment_id": {"type": "string"},
+                    "amount": {"type": "string"}
+                },
+                "required": ["payment_id", "amount"]
+            }
+        }
+    },
+    "export_report": {
+        "fn": export_report,
+        "risk": "WRITE",
+        "schema": {
+            "name": "export_report",
+            "parameters": {
+                "type": "object",
+                "properties": {"report_name": {"type": "string"}},
+                "required": ["report_name"]
+            }
+        }
     }
 }
 
 
-# Get schemas for LLM
-
 def get_tool_schemas():
-    return [
-        tool["schema"]
-        for tool in TOOL_REGISTRY.values()
-    ]
+    return [tool["schema"] for tool in TOOL_REGISTRY.values()]
 
-
-# Execute tool with validation
 
 def execute_tool(name, args):
 
@@ -162,23 +164,15 @@ def execute_tool(name, args):
         return "Error: arguments must be a dictionary"
 
     tool = TOOL_REGISTRY[name]
-
     required_args = tool["schema"]["parameters"]["required"]
+    allowed_args = tool["schema"]["parameters"]["properties"]
 
-    missing_args = [
-        arg for arg in required_args
-        if arg not in args
-    ]
+    missing_args = [arg for arg in required_args if arg not in args]
 
     if missing_args:
         return f"Error: missing required arguments: {', '.join(missing_args)}"
 
-    allowed_args = tool["schema"]["parameters"]["properties"]
-
-    extra_args = [
-        arg for arg in args
-        if arg not in allowed_args
-    ]
+    extra_args = [arg for arg in args if arg not in allowed_args]
 
     if extra_args:
         return f"Error: unexpected arguments: {', '.join(extra_args)}"
@@ -187,10 +181,20 @@ def execute_tool(name, args):
         if not isinstance(args[arg], str) or not args[arg].strip():
             return f"Error: {arg} must be a non-empty string"
 
-    if tool["requires_approval"]:
-        return f"Approval required for tool: {name}"
+    risk = tool["risk"]
+
+    if risk == "DELETE_SEND":
+        print(f"APPROVAL REQUIRED: {name}")
+        return f"Pending approval for tool: {name}"
 
     try:
-        return tool["fn"](**args)
+        result = tool["fn"](**args)
+
+        if risk == "WRITE":
+            print(f"WRITE ACTION LOG: {name} executed")
+            print(f"NOTIFICATION: {name} completed successfully")
+
+        return result
+
     except Exception as e:
         return f"Error executing tool: {e}"

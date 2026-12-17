@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Email Draft</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Edit Email Draft</h1>
+
+    <div class="draft-card">
+
+        <h2>{{ draft.company }}</h2>
+
+        <h3>Research Summary</h3>
+        <p>{{ draft.research_notes or "No research notes available." }}</p>
+
+        <form action="{{ url_for('edit_and_approve', draft_id=draft.id) }}" method="POST">
+
+            <label>Reviewer Name</label>
+            <input
+                type="text"
+                name="reviewer"
+                required
+                placeholder="Enter reviewer name"
+            >
+
+            <label>Email Subject</label>
+            <input
+                type="text"
+                name="subject"
+                value="{{ draft.subject }}"
+                required
+            >
+
+            <label>Email Body</label>
+            <textarea name="body" required>{{ draft.body }}</textarea>
+
+            <button type="submit">Save Changes and Approve</button>
+
+        </form>
+
+        <a class="btn" href="{{ url_for('dashboard') }}">
+            Back to Dashboard
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

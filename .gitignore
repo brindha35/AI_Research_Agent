@@ -1,0 +1,12 @@
+
+venv/
+__pycache__/
+*.pyc
+.env
+*.log
+.pytest_cache/
+sales_research.db
+audit_log.json
+audit_log.jsonl
+mock_sent_emails.txt
+check_tables.py

@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Email Approval Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="container">
+
+    <h1>Email Approval Dashboard</h1>
+
+    <a class="btn" href="{{ url_for('rejected') }}">View Rejected Drafts</a>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="flash">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <h2>Pending Drafts ({{ drafts|length }})</h2>
+
+    {% if drafts %}
+        {% for draft in drafts %}
+        <div class="draft-card">
+
+            <h2>{{ draft.company }}</h2>
+            <p><strong>Status:</strong> {{ draft.status }}</p>
+
+            <h3>Research Summary</h3>
+            <p>{{ draft.research_notes or "No research notes available." }}</p>
+
+            <h3>Subject A</h3>
+            <p>{{ draft.subject }}</p>
+
+            <h3>Subject B</h3>
+            <p>{{ draft.subject_b }}</p>
+
+            <h3>Email Body</h3>
+            <p>{{ draft.body }}</p>
+
+            <hr>
+
+            <form action="{{ url_for('approve', draft_id=draft.id) }}" method="POST">
+                <label>Reviewer Name</label>
+                <input type="text" name="reviewer" required>
+                <button type="submit">Approve</button>
+            </form>
+
+            <a class="btn" href="{{ url_for('edit_draft', draft_id=draft.id) }}">
+                Edit and Approve
+            </a>
+
+            <form action="{{ url_for('reject', draft_id=draft.id) }}" method="POST">
+                <label>Reviewer Name</label>
+                <input type="text" name="reviewer" required>
+
+                <label>Rejection Reason</label>
+                <textarea name="reason" required></textarea>
+
+                <button type="submit" class="reject-button">Reject</button>
+            </form>
+
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>No pending drafts available.</p>
+    {% endif %}
+
+</div>
+</body>
+</html>

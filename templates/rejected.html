@@ -1,0 +1,55 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Rejected Email Drafts</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <h1>Rejected Email Drafts</h1>
+
+    <a class="btn" href="{{ url_for('dashboard') }}">
+        Back to Dashboard
+    </a>
+
+    {% if drafts %}
+
+        {% for draft in drafts %}
+
+        <div class="draft-card">
+
+            <h2>{{ draft.company }}</h2>
+
+            <p><strong>Status:</strong> REJECTED</p>
+
+            <p><strong>Reviewer:</strong> {{ draft.reviewer }}</p>
+
+            <p><strong>Decision Time:</strong> {{ draft.decision_time }}</p>
+
+            <h3>Rejection Reason</h3>
+            <p>{{ draft.reason }}</p>
+
+            <h3>Email Subject</h3>
+            <p>{{ draft.subject }}</p>
+
+            <h3>Email Body</h3>
+            <p>{{ draft.body }}</p>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>No rejected drafts found.</p>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

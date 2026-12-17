@@ -1,0 +1,113 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    color: #333;
+    margin: 0;
+    padding: 30px;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+}
+
+h1 {
+    color: #243b53;
+    margin-bottom: 25px;
+}
+
+h2 {
+    color: #334e68;
+}
+
+h3 {
+    color: #486581;
+    margin-bottom: 8px;
+}
+
+.draft-card {
+    background: white;
+    padding: 22px;
+    margin: 20px 0;
+    border-radius: 10px;
+    border: 1px solid #d9e2ec;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+p {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+label {
+    display: block;
+    margin-top: 12px;
+    margin-bottom: 6px;
+    font-weight: bold;
+}
+
+input,
+textarea {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #bcccdc;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+button,
+.btn {
+    display: inline-block;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 14px;
+    margin: 6px 5px 6px 0;
+}
+
+button {
+    background: #287d55;
+    color: white;
+}
+
+.btn {
+    background: #2563a6;
+    color: white;
+}
+
+.reject-button {
+    background: #c0392b;
+    color: white;
+}
+
+button:hover,
+.btn:hover {
+    opacity: 0.85;
+}
+
+.flash {
+    background: #e3fcef;
+    color: #176b45;
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 15px;
+}
+
+hr {
+    border: none;
+    border-top: 1px solid #d9e2ec;
+    margin: 20px 0;
+}

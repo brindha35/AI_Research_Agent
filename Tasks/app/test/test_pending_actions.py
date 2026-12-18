@@ -14,15 +14,16 @@ client = TestClient(app)
 
 
 @pytest.fixture
-def pending_email():
+def pending_email(request):
     initialize_pending_actions()
 
     # Start agent through API so paused state is stored
     # in the same process as the approval endpoint.
     response = client.post(
-        "/agent/run",
-        json={"task": "send email to customer"}
-    )
+    "/agent/run",
+    json={"task": "send email to customer"},
+    headers={"X-Client-ID": f"pending_test_{request.node.name}"}
+)
 
     assert response.status_code == 200
 
